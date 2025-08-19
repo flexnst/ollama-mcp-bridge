@@ -1,4 +1,4 @@
-"""MCP Server Management"""
+"""MCP Server Management with JSON-RPC 2.0 support"""
 import json
 from typing import List, Dict
 from contextlib import AsyncExitStack
@@ -7,7 +7,7 @@ import httpx
 from loguru import logger
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
+from mcp.client.streamable_http import streamablehttp_client
 
 class MCPManager:
     """Manager for MCP servers, handling tool definitions and session management."""
@@ -36,15 +36,18 @@ class MCPManager:
 
     async def _connect_server(self, name: str, config: dict):
         """Connect to a single MCP server"""
-        params = StdioServerParameters(
-
-            command=config['command'],
-            args=config['args'],
-            env=config.get('env'),
-            cwd=config.get('cwd')
-        )
-        stdio_transport = await self.exit_stack.enter_async_context(stdio_client(params))
-        stdio, write = stdio_transport
+        if 'url' in config:
+            transport = await self.exit_stack.enter_async_context(streamablehttp_client(url=config['url']))
+            stdio, write, get_session_id_callback = transport
+        else:
+            params = StdioServerParameters(
+                command=config['command'],
+                args=config['args'],
+                env=config.get('env'),
+                cwd=config.get('cwd')
+            )
+            transport = await self.exit_stack.enter_async_context(stdio_client(params))
+            stdio, write = transport
         session = await self.exit_stack.enter_async_context(ClientSession(stdio, write))
         await session.initialize()
         self.sessions[name] = session

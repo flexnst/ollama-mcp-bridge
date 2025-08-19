@@ -41,6 +41,30 @@ def test_config_loading():
     finally:
         os.unlink(config_path)
 
+def test_config_loading_url():
+    """Test that configuration files are loaded correctly"""
+    config_data = {
+        "mcpServers": {
+            "test_server": {
+                "url": "http://localhost/mcp",
+            }
+        }
+    }
+
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        json.dump(config_data, f)
+        config_path = f.name
+
+    try:
+        with open(config_path, 'r', encoding='utf-8') as f:
+            loaded_config = json.load(f)
+
+        assert "mcpServers" in loaded_config
+        assert "test_server" in loaded_config["mcpServers"]
+        assert loaded_config["mcpServers"]["test_server"]["url"] == "http://localhost/mcp"
+    finally:
+        os.unlink(config_path)
+
 def test_mcp_manager_initialization():
     """Test MCPManager can be initialized"""
     try:
@@ -127,9 +151,12 @@ def test_example_config_structure():
 
         # Check each server has required fields
         for _, server_config in config["mcpServers"].items():
-            assert "command" in server_config
-            assert "args" in server_config
-            assert isinstance(server_config["args"], list)
+            if "url" in server_config:
+                assert "url" in server_config
+            else:
+                assert "command" in server_config
+                assert "args" in server_config
+                assert isinstance(server_config["args"], list)
 
 def test_script_installed():
     try:

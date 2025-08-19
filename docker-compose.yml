@@ -1,13 +1,14 @@
 services:
   ollama-mcp-bridge:
+    image: ollama-mcp-bridge
     build:
       context: .
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
     environment:
-      - OLLAMA_URL=http://host.docker.internal:11434
       - CORS_ORIGINS=*
+    command: uv run ollama-mcp-bridge --ollama-url http://host.docker.internal:11434 --config /usr/src/app/mcp-servers-config/mcp-config.json
     volumes:
       - ./mcp-servers-config:/usr/src/app/mcp-servers-config
     restart: unless-stopped
