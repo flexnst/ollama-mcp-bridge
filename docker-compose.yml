@@ -1,6 +1,6 @@
 services:
   ollama-mcp-bridge:
-    image: ollama-mcp-bridge
+    image: flexnst/ollama-mcp-bridge
     build:
       context: .
       dockerfile: Dockerfile

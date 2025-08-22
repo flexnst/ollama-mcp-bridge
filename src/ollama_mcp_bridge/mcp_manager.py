@@ -7,6 +7,7 @@ import httpx
 from loguru import logger
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamablehttp_client
 
 class MCPManager:
@@ -39,6 +40,9 @@ class MCPManager:
         if 'url' in config:
             transport = await self.exit_stack.enter_async_context(streamablehttp_client(url=config['url']))
             stdio, write, get_session_id_callback = transport
+        elif 'sse_url' in config:
+            transport = await self.exit_stack.enter_async_context(sse_client(url=config['sse_url']))
+            stdio, write = transport
         else:
             params = StdioServerParameters(
                 command=config['command'],
